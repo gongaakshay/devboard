@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+:root {
+  --db-accent:        #6258D3;
+  --db-accent-hover:  #554BBF;
+  --db-accent-subtle: #F0EFFD;
+  --db-accent-muted:  #5146B9;
+  --db-accent-strong: #3F378F;
+  --db-gray-950:      #101828;
+  --db-gray-600:      #475467;
+  --db-gray-400:      #667085;
+  --db-gray-100:      #E4E7EC;
+  --db-gray-50:       #F6F7F9;
+  --db-canvas-dark:   #101319;
+  --db-surface-dark:  #181C24;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  background: var(--db-gray-50);
+  color: var(--db-gray-950);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.dark body {
+  background-color: var(--db-canvas-dark);
+  color: #F2F4F7;
+}
+
+@media (min-resolution: 2dppx) {
+  .border-ink-100 { border-color: rgba(228,231,236, 0.8); }
+  .dark .border-white\/10 { border-color: rgba(255,255,255, 0.08); }
+}
+
+.icon { width: 1em; height: 1em; vertical-align: -0.125em; }
+
+@layer components {
+  .db-card {
+    @apply rounded-card border border-ink-100 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/10 dark:bg-[#181C24] dark:shadow-none;
+  }
+  .db-input {
+    @apply h-10 w-full rounded-lg border border-ink-100 bg-white px-3 text-[13px]
+           text-ink-950 outline-none transition-colors placeholder:text-ink-400
+           focus:border-accent focus:ring-2 focus:ring-accent/15
+           dark:border-white/10 dark:bg-[#11151B] dark:text-white;
+  }
+  .db-textarea {
+    @apply block w-full resize-y rounded-lg border border-ink-100 bg-white px-3 py-2
+           text-[13px] leading-5 text-ink-950 outline-none transition-colors placeholder:text-ink-400
+           focus:border-accent focus:ring-2 focus:ring-accent/15
+           dark:border-white/10 dark:bg-[#11151B] dark:text-white;
+  }
+  .db-btn {
+    @apply inline-flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap
+           rounded-lg px-3.5 text-[13px] font-medium transition-colors
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .db-btn-primary   { @apply db-btn bg-accent text-white shadow-sm hover:bg-accent-hover; }
+  .db-btn-secondary { @apply db-btn border border-ink-100 bg-white text-ink-950 hover:bg-ink-50 dark:border-white/10 dark:bg-[#181C24] dark:text-white dark:hover:bg-white/5; }
+  .db-btn-ghost     { @apply db-btn bg-transparent px-2 text-ink-600 hover:bg-ink-50 dark:text-ink-400 dark:hover:bg-white/5; }
+  .db-btn-danger    { @apply db-btn border border-danger/20 bg-danger-bg text-[#A32D2D] hover:bg-danger/10 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-300; }
+
+  .db-chip {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium;
+  }
+  .db-page {
+    @apply mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8;
+  }
+  .db-eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-[0.12em] text-ink-400;
+  }
+  .db-page-title {
+    @apply text-[25px] font-semibold leading-tight tracking-[-0.04em] text-ink-950 dark:text-white sm:text-[28px];
+  }
+  .db-panel-title {
+    @apply text-[14px] font-semibold tracking-[-0.01em] text-ink-950 dark:text-white;
+  }
+}
+
+.streaming-cursor::after {
+  content: '▍';
+  margin-left: 2px;
+  animation: blink 1s steps(1, end) infinite;
+  color: var(--db-accent);
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+@keyframes db-rise {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: none; }
+}
+.db-rise { animation: db-rise 140ms ease-out both; }
+.db-rise-1 { animation-delay:  15ms; }
+.db-rise-2 { animation-delay:  30ms; }
+.db-rise-3 { animation-delay:  45ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar         { width: 10px; height: 10px; }
+::-webkit-scrollbar-track   { background: transparent; }
+::-webkit-scrollbar-thumb   { background: rgba(98,88,211,0.18); border-radius: 999px;
+                              border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(98,88,211,0.35); background-clip: content-box; }
+* { scrollbar-color: rgba(98,88,211,0.25) transparent; scrollbar-width: thin; }
+
+::selection { background: rgba(98,88,211,0.18); color: inherit; }
