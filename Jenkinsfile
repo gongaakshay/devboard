@@ -82,11 +82,12 @@ pipeline {
                 sh '''
                     docker run --rm \
                         -v "$WORKSPACE/ai-service:/src:ro" \
+                        -v devboard-ci-pip-cache:/root/.cache/pip \
                         -w /src \
                         -e PYTHONDONTWRITEBYTECODE=1 \
                         "$PYTHON_IMAGE" \
                         sh -ec '
-                            pip install --require-hashes \
+                            pip install --retries 5 --timeout 30 --require-hashes \
                                 --only-binary :all: \
                                 -r requirements.lock \
                                 -r requirements-dev.lock
