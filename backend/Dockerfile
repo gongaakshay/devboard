@@ -11,7 +11,7 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -o devboard-backend .
 
-FROM alpine:3.23
+FROM alpine:3.25
 
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates tzdata
 
