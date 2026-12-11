@@ -121,6 +121,35 @@ pipeline {
                 '''
             }
         }
+
+        stage('Trivy Security Gate') {
+            steps {
+                sh '''
+                    REPORT_DIR="reports/security-$BUILD_NUMBER"
+                    mkdir -p "$REPORT_DIR"
+                    failed=0
+
+                    for service in frontend backend ai-service; do
+                        echo "Scanning $service"
+
+                        if trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --timeout 10m --format table --output "$REPORT_DIR/$service.txt" "devboard-ci/$service:$IMAGE_TAG"; then
+                            echo "Security gate passed: $service"
+                        else
+                            echo "Security gate failed or scan errored: $service"
+                            failed=1
+                        fi
+                    done
+
+                    exit "$failed"
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: "reports/security-${env.BUILD_NUMBER}/*.txt", allowEmptyArchive: true
+                }
+            }
+        }
+
     }
 
     post {

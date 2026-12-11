@@ -7,7 +7,7 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
         curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
@@ -21,6 +21,11 @@ COPY requirements.txt requirements.lock ./
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked env -u PIP_NO_CACHE_DIR pip install --retries 5 --timeout 30 --require-hashes --only-binary :all: -r requirements.lock \
     # Drift guard: fail the build if bootstrap would instrument something the lock lacks.
     && opentelemetry-bootstrap -a requirements | cut -d= -f1 | xargs pip show > /dev/null
+
+# Remove package installation tooling from the runtime image.
+RUN python -m pip check \
+    && python -m pip uninstall -y pip \
+    && rm -rf /usr/local/lib/python3.13/ensurepip/_bundled
 
 COPY app ./app
 
