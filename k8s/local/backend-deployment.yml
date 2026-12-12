@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: devboard-backend
+  name: devboard-backend-deployment
+  namespace: devboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: devboard-backend
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: devboard-backend
+    spec:
+      containers:
+      - env:
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              key: POSTGRES_USER
+              name: devboard-secrets
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: POSTGRES_PASSWORD
+              name: devboard-secrets
+        - name: POSTGRES_DB
+          valueFrom:
+            secretKeyRef:
+              key: POSTGRES_DB
+              name: devboard-secrets
+        - name: POSTGRES_URL
+          value: postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)?sslmode=disable
+        - name: PORT
+          value: "8080"
+        - name: OTEL_SDK_DISABLED
+          value: "true"
+        - name: OTEL_SERVICE_NAME
+          value: backend
+        - name: OTEL_RESOURCE_ATTRIBUTES
+          value: deployment.environment=raw,service.namespace=devboard
+        - name: SESSION_COOKIE_SECURE
+          value: "false"
+        image: devboard-ci/backend:4959e95
+        imagePullPolicy: Never
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 15
+          periodSeconds: 10
+        name: devboard-backend
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          limits:
+            cpu: 250m
+            memory: 192Mi
+          requests:
+            cpu: 10m
+            memory: 64Mi
+status: {}

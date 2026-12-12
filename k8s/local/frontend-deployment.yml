@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: devboard-frontend
+  name: devboard-frontend-deployment
+  namespace: devboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: devboard-frontend
+  template:
+    metadata:
+      labels:
+        app: devboard-frontend
+    spec:
+      containers:
+      - image: devboard-ci/frontend:4959e95
+        imagePullPolicy: Never
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 4173
+          initialDelaySeconds: 15
+          periodSeconds: 15
+        name: devboard-frontend
+        ports:
+        - containerPort: 4173
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 4173
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          limits:
+            cpu: 250m
+            memory: 128Mi
+          requests:
+            cpu: 10m
+            memory: 64Mi
+        volumeMounts:
+        - mountPath: /usr/share/nginx/html/avatars
+          name: avatars
+          readOnly: true
+        - mountPath: /etc/nginx/conf.d/default.conf
+          name: nginx-config
+          readOnly: true
+          subPath: default.conf
+      volumes:
+      - hostPath:
+          path: /var/local/devboard/avatars
+          type: Directory
+        name: avatars
+      - configMap:
+          name: frontend-nginx
+        name: nginx-config

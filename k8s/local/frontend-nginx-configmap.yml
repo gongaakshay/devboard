@@ -1,0 +1,29 @@
+apiVersion: v1
+data:
+  default.conf: |
+    server {
+        listen 4173;
+        server_name _;
+
+        root /usr/share/nginx/html;
+        index index.html;
+
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+
+        location ^~ /api/ai/ {
+            return 404;
+        }
+
+        location /api/ {
+            proxy_pass http://backend:8080/;
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Forwarded-Host $http_host;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    }
+kind: ConfigMap
+metadata:
+  name: frontend-nginx
+  namespace: devboard
