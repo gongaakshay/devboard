@@ -112,3 +112,17 @@ docs/screenshots/04-devsecops/
 
 Original security reports and approval records are
 archived in Jenkins.
+
+## Security Reassessment - December 16, 2026
+
+- Updated the Trivy vulnerability database.
+- Rescanned the existing AI image: 55 HIGH, 0 CRITICAL.
+- Identified two fixable findings for CVE-2026-150246.
+- Rebuilt the image with a fresh base and OS package upgrades.
+- Patched image: devboard-remediation/ai-service:v3.
+- Final scan: 53 HIGH, 0 CRITICAL.
+- Remaining HIGH findings had no fixed versions in the scan.
+- Python dependencies: zero HIGH and CRITICAL findings.
+- No application source code or Dockerfile changes.
+- No vulnerability suppression used in the full scan.
+- AI production deployment remains restricted.
