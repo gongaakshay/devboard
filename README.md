@@ -456,8 +456,16 @@ Use credentials generated for your own environment. Do not expose administrative
 - No EKS cluster was provisioned for this project. AWS S3 creation was blocked by an organization policy; the design remains available for an authorized future deployment. AWS resources incur applicable charges if provisioned.
 - Review inherited GitHub Actions, Helm and Terraform configurations separately before activating them. They are not evidence of services deployed in this lab.
 
-## Credits and project ownership
+## Author & Project Information
 
-**[Akshay Gonga](https://github.com/gongaakshay)** — DevOps implementation, container optimization, CI and security workflow, local Kubernetes and GitOps configuration, observability, backup and recovery validation, application fixes and engineering documentation.
+**Akshay Gonga** — [GitHub](https://github.com/gongaakshay)
 
-Adapted from the existing [DevBoard learning application by Shubham Londhe](https://github.com/LondheShubham153/devboard), with publication permission confirmed by the implementer. Original application authorship is distinct from the engineering work documented here. No independent open-source license is asserted; consult the original project's terms for further redistribution.
+DevOps implementation, application customization, infrastructure engineering, security automation, observability and reliability validation.
+
+DevBoard is a hands-on engineering project focused on designing secure, efficient and recoverable application delivery workflows using modern DevSecOps, GitOps and SRE practices.
+
+This repository documents the implementation, engineering decisions, troubleshooting scenarios and validated results in a controlled learning environment.
+
+---
+
+**Engineered for reliability. Designed for continuous improvement.**
