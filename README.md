@@ -122,3 +122,13 @@ Akshay Gonga.
 
 The previous README and original deployment guidance
 are preserved in [README.upstream.md](README.upstream.md).
+
+## Final Engineering Validation
+
+- Application smoke tests: 5/5 passed.
+- Responsive layout checks: 5/5 passed.
+- Frontend regression tests: 45/45 passed.
+- Updated frontend image: zero HIGH or CRITICAL findings.
+- Remaining AI image findings: 53 HIGH, 0 CRITICAL.
+
+[View detailed validation report](docs/final-validation.md)
