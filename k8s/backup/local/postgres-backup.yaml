@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-backup-pvc
+  namespace: devboard
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: devboard
+spec:
+  schedule: "0 2 * * *"
+  timeZone: Asia/Kolkata
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 70
+          containers:
+            - name: postgres-backup
+              image: postgres:16-alpine
+              imagePullPolicy: Never
+              env:
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: devboard-secrets
+                      key: POSTGRES_USER
+                - name: POSTGRES_DB
+                  valueFrom:
+                    secretKeyRef:
+                      name: devboard-secrets
+                      key: POSTGRES_DB
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: devboard-secrets
+                      key: POSTGRES_PASSWORD
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  umask 077
+                  mkdir -p /backups/devboard
+                  chmod 700 /backups/devboard
+                  timestamp=$(date -u +%Y%m%d-%H%M%S)
+                  backup="/backups/devboard/devboard-${timestamp}-${HOSTNAME}.dump"
+                  trap 'rm -f "$backup.tmp"' EXIT
+
+                  echo "Starting PostgreSQL backup"
+                  pg_dump -h postgres -U "$POSTGRES_USER" \
+                    -d "$POSTGRES_DB" -Fc -f "$backup.tmp"
+
+                  pg_restore -l "$backup.tmp" > /dev/null
+                  mv "$backup.tmp" "$backup"
+
+                  find /backups/devboard -type f \
+                    -name 'devboard-*.dump' -mtime +6 \
+                    -exec rm -f {} \;
+
+                  echo "Backup completed successfully"
+                  ls -lh "$backup"
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 32Mi
+                limits:
+                  cpu: 250m
+                  memory: 128Mi
+              volumeMounts:
+                - name: backup-storage
+                  mountPath: /backups
+          volumes:
+            - name: backup-storage
+              persistentVolumeClaim:
+                claimName: postgres-backup-pvc
