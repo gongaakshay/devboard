@@ -645,5 +645,3 @@ To allow the CI pipeline to build and push images to Docker Hub:
    - `DOCKERHUB_USERNAME`: Your Docker Hub username.
 3. Under the **Secrets** tab, add:
    - `DOCKERHUB_TOKEN`: A Personal Access Token (PAT) generated from Docker Hub.
-
-
