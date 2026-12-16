@@ -107,10 +107,10 @@ export function CommandBar() {
           onFocus={() => searchTerm.length >= 2 && setOpen(true)}
           onKeyDown={handleKey}
           placeholder="Search authorized tasks…"
-          className="flex-1 bg-transparent outline-none text-[13px] placeholder-ink-400
+          className="min-w-0 w-0 flex-1 bg-transparent outline-none text-[13px] placeholder-ink-400
             text-ink-950 dark:text-white"
         />
-        <span className="font-mono text-[10px] text-ink-400 px-1.5 h-[18px] inline-flex items-center
+        <span className="font-mono text-[10px] text-ink-400 px-1.5 h-[18px] hidden xl:inline-flex shrink-0 whitespace-nowrap items-center
           rounded border border-ink-100 dark:border-white/10
           bg-white dark:bg-white/[0.06]
           group-focus-within:opacity-0 transition">

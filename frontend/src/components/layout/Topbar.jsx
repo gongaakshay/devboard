@@ -7,11 +7,11 @@ import { useProjects, useTaskNotifications } from '../../hooks/useTasks';
 
 export function Topbar() {
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-ink-100 bg-white/95 px-3 backdrop-blur dark:border-white/10 dark:bg-[#181C24]/95 sm:px-4">
-      <div className="hidden min-w-0 flex-1 items-center md:flex">
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 sm:gap-3 border-b border-ink-100 bg-white/95 px-3 backdrop-blur dark:border-white/10 dark:bg-[#181C24]/95 sm:px-4">
+      <div className="hidden min-w-0 flex-1 items-center xl:flex">
         <Breadcrumb />
       </div>
-      <div className="min-w-0 flex-1 md:flex-[1.8]">
+      <div className="min-w-0 flex-1 xl:flex-[1.8]">
         <CommandBar />
       </div>
       <div className="shrink-0">
@@ -63,10 +63,10 @@ function RightCluster() {
         rel="noopener noreferrer"
         aria-label="Source Code"
         title="Source Code"
-        className="mr-1 inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#D4D9E2] bg-[#F7F8FA] px-2.5 sm:px-3 text-[12px] font-semibold text-[#263244] transition-colors duration-150 hover:border-[#AAB4C3] hover:bg-[#EEF1F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 dark:border-[#424B5A] dark:bg-[#252B35] dark:text-[#F1F5F9] dark:hover:border-[#64748B] dark:hover:bg-[#303846]"
+        className="mr-1 inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#D4D9E2] bg-[#F7F8FA] px-2.5 xl:px-3 text-[12px] font-semibold text-[#263244] transition-colors duration-150 hover:border-[#AAB4C3] hover:bg-[#EEF1F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 dark:border-[#424B5A] dark:bg-[#252B35] dark:text-[#F1F5F9] dark:hover:border-[#64748B] dark:hover:bg-[#303846]"
       >
         <IconBrandGithub size={17} stroke={1.8} />
-        <span className="hidden sm:inline">Source Code</span>
+        <span className="hidden xl:inline">Source Code</span>
       </a>
       <NotificationsBell />
       <ThemeToggle />

@@ -16,7 +16,7 @@ spec:
         app: devboard-frontend
     spec:
       containers:
-      - image: devboard-ci/frontend:4959e95
+      - image: devboard-local/frontend:responsive-v1
         imagePullPolicy: Never
         livenessProbe:
           httpGet:
