@@ -137,3 +137,14 @@ archived in Jenkins.
 - No application source code changes.
 - Full AI inference and telemetry integration not validated.
 - Temporary validation container removed.
+
+### Patched Image Runtime Validation
+
+- Container health: healthy.
+- Health endpoint: HTTP 200.
+- Non-root execution: UID 10001.
+- Resolved standalone OpenTelemetry initialization errors
+  by explicitly disabling telemetry exporters.
+- No application source code changes.
+- Full AI inference and telemetry integration not validated.
+- Temporary validation container removed.
