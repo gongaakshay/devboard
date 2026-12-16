@@ -1,0 +1,62 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: grafana-local
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://grafana-community.github.io/helm-charts
+    chart: grafana
+    targetRevision: "12.10.4"
+    helm:
+      valuesObject:
+        replicas: 1
+
+        admin:
+          existingSecret: grafana-local-admin
+          userKey: admin-user
+          passwordKey: admin-password
+
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 384Mi
+
+        persistence:
+          enabled: true
+          storageClassName: standard
+          size: 1Gi
+          accessModes:
+            - ReadWriteOnce
+
+        service:
+          type: ClusterIP
+          port: 80
+
+        testFramework:
+          enabled: false
+
+        datasources:
+          datasources.yaml:
+            apiVersion: 1
+            datasources:
+              - name: Prometheus
+                uid: prometheus
+                type: prometheus
+                access: proxy
+                url: http://prometheus-operated.observability.svc.cluster.local:9090
+                isDefault: true
+                editable: false
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

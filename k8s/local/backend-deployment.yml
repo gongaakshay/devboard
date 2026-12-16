@@ -38,13 +38,17 @@ spec:
         - name: PORT
           value: "8080"
         - name: OTEL_SDK_DISABLED
-          value: "true"
+          value: "false"
         - name: OTEL_SERVICE_NAME
           value: backend
         - name: OTEL_RESOURCE_ATTRIBUTES
           value: deployment.environment=raw,service.namespace=devboard
         - name: SESSION_COOKIE_SECURE
           value: "false"
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: http://otel-collector-gateway.observability.svc.cluster.local:4317
+        - name: OTEL_EXPORTER_OTLP_INSECURE
+          value: "true"
         image: devboard-ci/backend:4959e95
         imagePullPolicy: Never
         livenessProbe:

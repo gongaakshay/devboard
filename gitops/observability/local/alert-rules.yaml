@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: devboard-alerts
+  namespace: observability
+spec:
+  groups:
+    - name: devboard-reliability
+      rules:
+        - alert: DevBoardBackendUnavailable
+          expr: |
+            kube_deployment_status_replicas_available{
+              namespace="devboard",
+              deployment="devboard-backend-deployment"
+            } < 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "DevBoard backend is unavailable"
+            description: "No available backend replicas for one minute."
