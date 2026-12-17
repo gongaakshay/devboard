@@ -31,6 +31,57 @@ Unlike a deployment-only project, the platform was exercised through deliberate 
   <a href="docs/final-validation.md">Validation report</a>
 </p>
 
+## Live demo
+
+Experience DevBoard through its publicly deployed application.
+
+[![Live Demo](https://img.shields.io/badge/Launch-DevBoard-6366F1?style=for-the-badge&logo=vercel&logoColor=white)](https://devboard-two-delta.vercel.app)
+
+### Demo access
+
+| Role | Username | Password |
+| --- | --- | --- |
+| Manager | `mahesh` | `qwertyuiopqwe` |
+| Employee | `akshay` | `qwertyuiopqwe` |
+| Employee | `ajay` | `qwertyuiopqwe` |
+
+Explore project management, task assignment, Kanban workflows,
+employee notifications and role-based access.
+
+### Public deployment
+
+| Component | Platform |
+| --- | --- |
+| React frontend | Vercel |
+| Go REST API | Render |
+| PostgreSQL database | Neon |
+
+[Application](https://devboard-two-delta.vercel.app) · [Backend health](https://devboard-backend-zqt2.onrender.com/health) · [Demo screenshots](docs/screenshots/11-public-demo)
+
+> This is a shared demonstration environment containing sample data.
+> Please do not enter sensitive information. The backend may experience
+> a cold start after inactivity.
+
+> The public demo is separate from the locally validated Kubernetes,
+> GitOps and observability implementation. AI functionality is excluded.
+
+### Published container images
+
+| Service | Docker Hub | Release |
+| --- | --- | --- |
+| Frontend | [devboard-frontend](https://hub.docker.com/r/gongaakshay71/devboard-frontend) | `responsive-v1` |
+| Backend | [devboard-backend](https://hub.docker.com/r/gongaakshay71/devboard-backend) | `security-v2` |
+
+Both published images reported zero HIGH and CRITICAL vulnerabilities
+in the December 17, 2026 Trivy validation scans.
+
+The backend release includes remediation of two HIGH-severity
+Go dependency vulnerabilities.
+
+**Implementation evidence:** [Browse the complete phase-wise screenshot gallery](docs/screenshots)
+
+---
+
 ## Verified project outcomes
 
 Validation snapshot: **16 December 2026**. These are observed lab results, not live service status or a production availability guarantee.
@@ -58,7 +109,7 @@ The application is demonstrated locally; no permanent public demo endpoint is ad
 
 ## Contents
 
-[Architecture](#architecture) · [Stack](#technology-stack) · [Container optimization](#container-optimization) · [CI/CD](#cicd-workflow) · [Security](#devsecops-and-security-gates) · [Kubernetes](#kubernetes-and-gitops) · [Observability](#monitoring-and-alerting) · [Recovery](#database-backup-and-recovery) · [Terraform](#infrastructure-as-code) · [Troubleshooting](#troubleshooting-and-engineering-decisions) · [Testing](#automated-and-manual-testing) · [Screenshots](#project-screenshots) · [Setup](#run-and-verify)
+[Live Demo](#live-demo) · [Architecture](#architecture) · [Stack](#technology-stack) · [Container optimization](#container-optimization) · [CI/CD](#cicd-workflow) · [Security](#devsecops-and-security-gates) · [Kubernetes](#kubernetes-and-gitops) · [Observability](#monitoring-and-alerting) · [Recovery](#database-backup-and-recovery) · [Terraform](#infrastructure-as-code) · [Troubleshooting](#troubleshooting-and-engineering-decisions) · [Testing](#automated-and-manual-testing) · [Screenshots](#project-screenshots) · [Setup](#run-and-verify)
 
 ## Architecture
 
