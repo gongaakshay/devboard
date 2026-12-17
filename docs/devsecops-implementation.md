@@ -148,3 +148,13 @@ archived in Jenkins.
 - No application source code changes.
 - Full AI inference and telemetry integration not validated.
 - Temporary validation container removed.
+
+## Pre-release Security Reassessment - December 17, 2026
+
+- Detected two fixable HIGH vulnerabilities in golang.org/x/net.
+- Updated the dependency from v0.62.0 to v0.64.0.
+- All 11 backend regression tests passed.
+- Rebuilt the backend runtime image.
+- Final frontend and backend scans: 0 HIGH, 0 CRITICAL.
+- Image secret scans completed with no findings reported.
+- AI image remains excluded from public release.
