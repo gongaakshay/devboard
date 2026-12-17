@@ -1,5 +1,48 @@
 # DevBoard | Reliability-Focused DevSecOps & GitOps Platform
 
+## Live demo
+
+<p align="center">
+  <a href="https://devboard-two-delta.vercel.app">
+    <img src="https://img.shields.io/badge/Launch%20live%20demo-DevBoard-5845CC?style=for-the-badge&amp;logo=vercel&amp;logoColor=white" height="42" alt="Launch the DevBoard live demo">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://devboard-two-delta.vercel.app"><strong>Open DevBoard</strong></a> ·
+  <a href="docs/screenshots/11-public-demo">Demo screenshots</a> ·
+  <a href="#verified-project-outcomes">Engineering results</a> ·
+  <a href="#run-and-verify">Run locally</a>
+</p>
+
+**Try both sides of a task assignment.** Sign in as `mahesh`, create a sample task and assign it to `ajay`. Open the demo in a private window as `ajay` to check notifications and move the task across the Kanban board.
+
+| Role | Username | Shared demo password |
+| --- | --- | --- |
+| Manager | `mahesh` | `qwertyuiopqwe` |
+| Employee | `akshay` or `ajay` | `qwertyuiopqwe` |
+
+> [!NOTE]
+> Everyone shares this workspace. Use sample data only and expect other visitors to see or change it. The backend may take a moment to wake up after inactivity. The AI assistant is disabled in the public demo.
+
+[![Open the live DevBoard demo from the manager dashboard preview](docs/screenshots/11-public-demo/01-public-demo-manager-dashboard.png)](https://devboard-two-delta.vercel.app)
+
+<p align="center">
+  <a href="docs/screenshots/11-public-demo/02-public-demo-employee-notifications.png">Employee notifications</a> ·
+  <a href="docs/screenshots/11-public-demo/03-public-demo-role-based-access.png">Employee board</a> ·
+  <a href="https://devboard-backend-zqt2.onrender.com/health">API health</a>
+</p>
+
+## Engineering overview
+
+DevBoard is a Kanban application for managing projects, tasks and team workloads. I used it to test three practical questions. Would Kubernetes replace a failed pod? Would monitoring catch a backend outage? Could I restore PostgreSQL and verify the recovered data?
+
+| Environment | What runs there |
+| --- | --- |
+| **Public demo** | Vercel serves the React frontend and proxies API requests to the Go service on Render. Neon hosts PostgreSQL. |
+| **Local engineering lab** | Jenkins runs on Ubuntu under WSL. A single-node kind cluster runs the core application, Argo CD, monitoring and backup workloads. |
+| **Separate experiments** | I tested the AI service locally and planned S3 backup storage with Terraform. An AWS Organizations policy blocked bucket creation. |
+
 ![Docker](https://img.shields.io/badge/Containers-Docker-2496ED?logo=docker&logoColor=white)
 ![Jenkins](https://img.shields.io/badge/CI-Jenkins-D24939?logo=jenkins&logoColor=white)
 ![Trivy](https://img.shields.io/badge/Security-Trivy-1904DA?logo=trivy&logoColor=white)
@@ -12,86 +55,20 @@
 ![Terraform](https://img.shields.io/badge/IaC-Terraform-844FBA?logo=terraform&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-S3%20Design-FF9900?logo=amazonwebservices&logoColor=white)
 
-**Beyond deployment — engineering for security, observability and recovery.**
+## Contents
 
-DevBoard is a full-stack project and task management application with a Kanban board and an optional AI assistant. This implementation turns the existing application into a hands-on DevSecOps and reliability engineering lab, covering automated validation, container optimization, controlled security decisions, GitOps delivery, application telemetry and database recovery.
-
-Unlike a deployment-only project, the platform was exercised through deliberate workload failures, configuration drift, security gate failures and database restoration. The core application runs on local Kubernetes using kind; AWS backup infrastructure was designed separately using Terraform.
-
-**DevOps implementation, application customization and reliability validation:** [Akshay Gonga](https://github.com/gongaakshay)
-
-[![DevBoard application running on Kubernetes](docs/portfolio/04-kubernetes-application-running.png)](docs/portfolio/04-kubernetes-application-running.png)
-
-<p align="center"><em>DevBoard application — recorded local Kubernetes deployment.</em></p>
-
-<p align="center">
-  <a href="#verified-project-outcomes">Engineering results</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#project-screenshots">Implementation evidence</a> ·
-  <a href="docs/final-validation.md">Validation report</a>
-</p>
-
-## Live demo
-
-Experience DevBoard through its publicly deployed application.
-
-[![Live Demo](https://img.shields.io/badge/Launch-DevBoard-6366F1?style=for-the-badge&logo=vercel&logoColor=white)](https://devboard-two-delta.vercel.app)
-
-### Demo access
-
-| Role | Username | Password |
-| --- | --- | --- |
-| Manager | `mahesh` | `qwertyuiopqwe` |
-| Employee | `akshay` | `qwertyuiopqwe` |
-| Employee | `ajay` | `qwertyuiopqwe` |
-
-Explore project management, task assignment, Kanban workflows,
-employee notifications and role-based access.
-
-### Public deployment
-
-| Component | Platform |
-| --- | --- |
-| React frontend | Vercel |
-| Go REST API | Render |
-| PostgreSQL database | Neon |
-
-[Application](https://devboard-two-delta.vercel.app) · [Backend health](https://devboard-backend-zqt2.onrender.com/health) · [Demo screenshots](docs/screenshots/11-public-demo)
-
-> This is a shared demonstration environment containing sample data.
-> Please do not enter sensitive information. The backend may experience
-> a cold start after inactivity.
-
-> The public demo is separate from the locally validated Kubernetes,
-> GitOps and observability implementation. AI functionality is excluded.
-
-### Published container images
-
-| Service | Docker Hub | Release |
-| --- | --- | --- |
-| Frontend | [devboard-frontend](https://hub.docker.com/r/gongaakshay71/devboard-frontend) | `responsive-v1` |
-| Backend | [devboard-backend](https://hub.docker.com/r/gongaakshay71/devboard-backend) | `security-v2` |
-
-Both published images reported zero HIGH and CRITICAL vulnerabilities
-in the December 17, 2026 Trivy validation scans.
-
-The backend release includes remediation of two HIGH-severity
-Go dependency vulnerabilities.
-
-**Implementation evidence:** [Browse the complete phase-wise screenshot gallery](docs/screenshots)
-
----
+[Live demo](#live-demo) · [Results](#verified-project-outcomes) · [Architecture](#architecture) · [Docker Hub](#published-container-images) · [Stack](#technology-stack) · [Container optimization](#container-optimization) · [CI/CD](#cicd-workflow) · [Security](#devsecops-and-security-gates) · [Kubernetes](#kubernetes-and-gitops) · [Monitoring](#monitoring-and-alerting) · [Recovery](#database-backup-and-recovery) · [Terraform](#infrastructure-as-code) · [Troubleshooting](#troubleshooting-and-engineering-decisions) · [Tests](#automated-and-manual-testing) · [Screenshots](#project-screenshots) · [Setup](#run-and-verify) · [Guides](#implementation-documentation)
 
 ## Verified project outcomes
 
-Validation snapshot: **16 December 2026**. These are observed lab results, not live service status or a production availability guarantee.
+The local platform checks were recorded on **16 December 2026**. The published image scans were recorded on **17 December 2026**. These results describe specific builds and test runs.
 
 | Verification | Observed result |
 |---|---|
 | Initial combined container image size | **1,088 MB → 170.3 MB (84.3% reduction)** |
 | Jenkins CI | **66/66 automated tests passed** — frontend 45, backend 11, AI 10 |
 | Frontend regression after responsive fix | **45/45 passed**; ESLint passed |
-| Frontend and backend runtime security | **0 HIGH / 0 CRITICAL** in validated Trivy scans |
+| Published frontend and backend images | **0 HIGH / 0 CRITICAL** in the 17 December Trivy scans |
 | AI container security reassessment | 55 → 53 HIGH findings; 0 CRITICAL; production release restricted |
 | Kubernetes workload recovery and manual replica scaling | Verified |
 | GitOps drift correction and rollback | Verified |
@@ -102,16 +79,21 @@ Validation snapshot: **16 December 2026**. These are observed lab results, not l
 | Backup automation | Manually triggered CronJob-derived Job completed |
 | Application smoke / responsive checks | **5/5 + 5/5 passed**, manual browser validation |
 | AWS infrastructure | 4 resources planned; S3 creation denied by an organization SCP |
-| Latest validated frontend image | `devboard-local/frontend:responsive-v1` |
+| Local frontend image at validation | `devboard-local/frontend:responsive-v1` |
 | Local GitOps deployment commit | `f0af717` (local GitOps repository) |
 
-The application is demonstrated locally; no permanent public demo endpoint is advertised.
-
-## Contents
-
-[Live Demo](#live-demo) · [Architecture](#architecture) · [Stack](#technology-stack) · [Container optimization](#container-optimization) · [CI/CD](#cicd-workflow) · [Security](#devsecops-and-security-gates) · [Kubernetes](#kubernetes-and-gitops) · [Observability](#monitoring-and-alerting) · [Recovery](#database-backup-and-recovery) · [Terraform](#infrastructure-as-code) · [Troubleshooting](#troubleshooting-and-engineering-decisions) · [Testing](#automated-and-manual-testing) · [Screenshots](#project-screenshots) · [Setup](#run-and-verify)
-
 ## Architecture
+
+### Public deployment
+
+```mermaid
+flowchart LR
+    B[Browser] --> V[React on Vercel]
+    V -->|API rewrite| R[Go API on Render]
+    R --> N[(Neon PostgreSQL)]
+```
+
+Vercel serves the frontend from the `frontend/` directory. The [Vercel configuration](frontend/vercel.json) forwards `/api/health` to the backend's `/health` endpoint. The public demo uses its own database. The GitOps, alerting and recovery experiments below ran locally.
 
 ### Software delivery and GitOps
 
@@ -127,7 +109,7 @@ flowchart LR
     GATE -->|Unfixed HIGH findings| REVIEW[Manual risk review]
     REVIEW -->|Denied or timed out| STOP
     REVIEW -->|Approved for local testing| IMG[Local candidate images]
-    GATE -->|No blocking findings| IMG
+    GATE -->|No review or block required| IMG
     IMG -->|Manual load of core images| K8S[kind Kubernetes]
     DEV -->|Commit desired image and configuration| GIT[Local GitOps repository]
     GIT --> ARGO[Argo CD]
@@ -153,7 +135,7 @@ flowchart TD
         GRAF[Grafana] -->|Query metrics| PROM
         CRON[Backup CronJob] -->|pg_dump| DB
         CRON --> BACKUP[(Backup PVC)]
-        DB --> REC[Separate recovery database]
+        REC[(Separate recovery database)]
     end
     DB -->|Manual pg_dump| FILE[Local backup archive]
     FILE -->|pg_restore| REC
@@ -166,6 +148,22 @@ flowchart TD
 The frontend serves the React application through Nginx and forwards `/api/` requests to the backend. PostgreSQL is internal to the cluster. The AI endpoint is not enabled in the validated Kubernetes deployment. The backup PVC is local storage, not an off-site disaster recovery solution.
 
 See [implementation architecture](docs/architecture.md) for additional details. The upstream AWS EKS architecture is preserved separately as reference material; it is not the deployed architecture shown above.
+
+## Published container images
+
+| Service | Docker Hub | Release |
+| --- | --- | --- |
+| Frontend | [devboard-frontend](https://hub.docker.com/r/gongaakshay71/devboard-frontend) | `responsive-v1` |
+| Backend | [devboard-backend](https://hub.docker.com/r/gongaakshay71/devboard-backend) | `security-v2` |
+
+I published both images manually. The Render backend uses `security-v2`. The frontend image packages React with Nginx for container deployments. Vercel builds the public frontend from source.
+
+```bash
+docker pull gongaakshay71/devboard-frontend:responsive-v1
+docker pull gongaakshay71/devboard-backend:security-v2
+```
+
+On 17 December 2026, Trivy reported two HIGH findings in `golang.org/x/net` in the earlier backend image. I upgraded the dependency from `v0.62.0` to `v0.64.0`, reran the backend tests and rebuilt the image. The scans of both published runtime images reported **0 HIGH and 0 CRITICAL findings** that day.
 
 ## Technology stack
 
@@ -225,7 +223,7 @@ The custom gate in [`scripts/security-gate.py`](scripts/security-gate.py) distin
 | Any CRITICAL finding | Block |
 | HIGH finding with a fix available | Block |
 | HIGH findings without available fixes | Explicit manual risk review for local testing only |
-| No blocking findings | Proceed |
+| No blocking findings and no review required | Proceed |
 | Invalid scan report | Fail the gate |
 
 Failed scans, approval timeouts and a controlled local approval were exercised. Security reports remain available for review in Jenkins artifacts from the demonstrated runs.
@@ -268,7 +266,7 @@ The single-node cluster and single-replica database do not provide production hi
 
 ## Monitoring and alerting
 
-The Go backend exports telemetry to the OpenTelemetry Collector. The collector generates span-derived metrics and forwards them to Prometheus. Grafana visualizes application performance and cluster metrics.
+The Go backend exports telemetry to the OpenTelemetry Collector. Prometheus collects metrics derived from spans by the collector. Grafana visualizes application performance and cluster metrics.
 
 | Signal | Dashboard coverage |
 |---|---|
@@ -370,11 +368,12 @@ Frontend coverage includes authentication, role-dependent project controls, Kanb
 
 ## Project screenshots
 
-The images throughout this README document the actual engineering experiments. The following index also provides direct access to the selected implementation evidence without repeating the full images.
+[Browse all implementation screenshots](docs/screenshots) or open a specific result below.
 
 | Area | Implementation evidence |
 |---|---|
-| Application | [Running DevBoard](docs/portfolio/04-kubernetes-application-running.png) |
+| Public demo | [Manager dashboard](docs/screenshots/11-public-demo/01-public-demo-manager-dashboard.png) · [Notifications](docs/screenshots/11-public-demo/02-public-demo-employee-notifications.png) · [Employee board](docs/screenshots/11-public-demo/03-public-demo-role-based-access.png) |
+| Local Kubernetes | [Running DevBoard](docs/portfolio/04-kubernetes-application-running.png) |
 | Container optimization | [Frontend](docs/portfolio/01-frontend-image-size-comparison.png) · [Backend](docs/portfolio/03-backend-image-optimization.png) |
 | Continuous integration | [Successful Jenkins pipeline](docs/portfolio/02-successful-ci-pipeline.png) |
 | DevSecOps | [Frontend scan](docs/portfolio/02-frontend-vulnerabilities-after.png) · [Risk approval](docs/portfolio/12-risk-based-pipeline-success.png) · [AI rescan](docs/portfolio/15-ai-service-security-rescan.png) |
@@ -388,7 +387,7 @@ The images throughout this README document the actual engineering experiments. T
 
 [![Final DevBoard platform health](docs/portfolio/01-final-platform-health.png)](docs/portfolio/01-final-platform-health.png)
 
-*Recorded Kubernetes, GitOps, storage and backup configuration status. Click any screenshot to view it at full size.*
+*Recorded Kubernetes, GitOps, storage and backup configuration status. Select the image above to view it at full size.*
 
 ## Repository structure
 
@@ -412,7 +411,8 @@ The images throughout this README document the actual engineering experiments. T
 │   └── backup-lab/               # Secure S3 backup infrastructure design
 ├── helm/                        # Inherited Helm deployment option
 ├── docs/                        # Implementation documentation
-│   └── portfolio/                # Selected implementation evidence
+│   ├── portfolio/               # Selected implementation evidence
+│   └── screenshots/             # Phase-by-phase gallery and public demo
 ├── README.upstream.md            # Preserved prior README and upstream guidance
 └── Deploy.md                     # Inherited EKS deployment reference
 ```
@@ -421,7 +421,7 @@ The images throughout this README document the actual engineering experiments. T
 
 ### Local Docker environment
 
-Prerequisites: Git, Docker with Compose, and optionally Make. Review the current Compose configuration and `.env.example` before starting. Create your own local credentials and use a fresh development database or preserve the credentials that match an existing volume. The adapted application requires authentication; provision authorized local test users according to the current application setup rather than relying on upstream unauthenticated examples.
+Prerequisites: Git, Docker with Compose, and optionally Make. Review the current Compose configuration and `.env.example` before starting. Create your own local credentials and use a fresh development database or preserve the credentials that match an existing volume. The adapted application requires a local account. Use the project’s customized backend build for the provisioning step below.
 
 ```bash
 git clone https://github.com/gongaakshay/devboard.git
@@ -432,11 +432,17 @@ cd devboard
 docker compose config --services
 ```
 
-Review whether the Compose services reference prebuilt images or local build contexts. For source-based testing, build the required images and set their references accordingly. After configuration and user provisioning:
+Review whether the Compose services reference prebuilt images or local build contexts. For source-based testing, build the required images and set their references accordingly. Once the configuration is ready, start the services and check their status.
 
 ```bash
 docker compose up -d
 docker compose ps
+```
+
+Once PostgreSQL is initialized, provision local accounts with the adapted backend image. Run this only on a fresh local database because it can reset existing account passwords.
+
+```bash
+docker compose run --rm --entrypoint /app/devboard-backend backend provision-users
 ```
 
 Use the configured gateway host port. In the demonstrated Compose lab it was `8082`; do not run Compose and the Kubernetes port-forward on the same port. The optional AI profile is for controlled local testing only and requires a locally available Ollama model. Do not publish the AI service or treat the local setup as a hardened deployment.
@@ -500,23 +506,17 @@ Use credentials generated for your own environment. Do not expose administrative
 
 ## Security, cost and scope
 
-- The implemented environment is a local engineering lab, not a production deployment or a multi-node HA platform. Local HTTP session configuration must not be reused for public production access.
-- Use ignored local environment files and generated Kubernetes Secrets. Keep passwords, tokens, private keys, backup archives and Terraform state out of Git. Basic repository credential-pattern checks were performed; this is not a comprehensive secret or application security audit.
+- The public demo is for evaluation. The single-node local lab does not provide high availability. Local HTTP session configuration must not be reused for public production access.
+- Use ignored local environment files and generated Kubernetes Secrets. Keep private credentials, tokens, keys, backup archives and Terraform state out of Git. Never reuse the shared demo password elsewhere. Basic repository credential-pattern checks were performed; this is not a comprehensive secret or application security audit.
 - The AI image has 53 remaining HIGH findings and no CRITICAL findings in the final recorded scan. Local risk approval is not a production release decision.
 - Scheduled backup execution, automated archive restoration, long-term retention, off-site recovery and external alert delivery remain unverified or unimplemented as described above.
 - No EKS cluster was provisioned for this project. AWS S3 creation was blocked by an organization policy; the design remains available for an authorized future deployment. AWS resources incur applicable charges if provisioned.
 - Review inherited GitHub Actions, Helm and Terraform configurations separately before activating them. They are not evidence of services deployed in this lab.
 
-## Author & Project Information
+## Project information
 
-**Akshay Gonga** — [GitHub](https://github.com/gongaakshay)
+[**Akshay Gonga**](https://github.com/gongaakshay) · DevOps implementation, application customization, security automation, observability and recovery testing.
 
-DevOps implementation, application customization, infrastructure engineering, security automation, observability and reliability validation.
+This work builds on the [DevBoard learning project by Shubham Londhe](https://github.com/LondheShubham153/devboard). The [original deployment guide](README.upstream.md) is preserved for reference.
 
-DevBoard is a hands-on engineering project focused on designing secure, efficient and recoverable application delivery workflows using modern DevSecOps, GitOps and SRE practices.
-
-This repository documents the implementation, engineering decisions, troubleshooting scenarios and validated results in a controlled learning environment.
-
----
-
-**Engineered for reliability. Designed for continuous improvement.**
+[Open the live demo](https://devboard-two-delta.vercel.app) · [Browse all screenshots](docs/screenshots) · [Back to top](#live-demo)
