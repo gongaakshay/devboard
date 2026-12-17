@@ -1,19 +1,87 @@
-# DevBoard | Reliability-Focused DevSecOps & GitOps Platform
+# DevBoard
+
+**DevSecOps and GitOps on Kubernetes** · Automated testing, release controls and failure recovery
+
+<p>
+  <a href="https://devboard-two-delta.vercel.app"><img src="https://img.shields.io/badge/Launch%20live%20demo-5845CC?style=for-the-badge&amp;logo=vercel&amp;logoColor=white" height="34" alt="Launch live demo"></a>
+  <a href="#live-demo"><img src="https://img.shields.io/badge/Demo%20credentials-25344D?style=for-the-badge" height="34" alt="Demo credentials"></a>
+</p>
+
+[Architecture](#architecture) · [Security gates](#devsecops-and-security-gates) · [Recovery drill](#controlled-failure-and-recovery) · [Docker Hub](#published-container-images) · [Evidence](#project-screenshots) · [Run locally](#run-and-verify)
+
+I built a delivery pipeline around DevBoard, a React and Go task tracker backed by PostgreSQL. Jenkins tests each service and evaluates Trivy reports. Argo CD reconciles Kubernetes manifests from a separate Git repository.
+
+**A deployment can be synced and still be unavailable.** I tested this by setting the backend replica count to zero in Git. Argo CD applied the change and Prometheus fired an alert. When I reverted the commit, the backend recovered and the alert cleared.
+
+| CI tests passed | Initial image reduction | Argo CD applications | PostgreSQL restore |
+| :---: | :---: | :---: | :---: |
+| **[66 / 66](#automated-and-manual-testing)** | **[84.3%](#container-optimization)** | **[4 / 4 healthy](#kubernetes-and-gitops)** | **[23 records](#database-backup-and-recovery)** |
+
+*Recorded in the local engineering lab. The [public demo](#live-demo) runs separately on Vercel, Render and Neon.*
+
+## Architecture
+
+### Build and deploy
+
+```mermaid
+flowchart TD
+    SRC[GitHub source] --> CI[Jenkins: lint and test]
+    CI --> BUILD[Docker builds]
+    BUILD --> GATE{Trivy security gate}
+    GATE -->|Block| STOP[Stop pipeline]
+    GATE -->|Unfixed HIGH only| REVIEW[Manual risk review]
+    REVIEW -->|Reject or timeout| STOP
+    REVIEW -->|Local approval| IMG[Eligible local images]
+    GATE -->|Pass| IMG
+    IMG -->|Manually load core images| NODE[kind node]
+    GIT[Local GitOps repository] --> ARGO[Argo CD]
+    ARGO -->|Reconcile manifests| NODE
+    classDef gate fill:#4338ca,color:#fff,stroke:#818cf8
+    classDef stop fill:#881337,color:#fff,stroke:#fb7185
+    classDef run fill:#115e59,color:#fff,stroke:#2dd4bf
+    class GATE gate
+    class STOP stop
+    class NODE run
+```
+
+**The release handoff is manual.** Jenkins runs on Ubuntu under WSL and builds commit-tagged images. I load the approved frontend and backend images into kind, then commit the image references under `k8s/local/` in the GitOps repository. Argo CD takes over from that commit. I publish images to Docker Hub separately.
+
+### Runtime and observability
+
+```mermaid
+flowchart TD
+    Browser -->|Local port-forward| FE[React and Nginx]
+    FE -->|API proxy| BE[Go API]
+    BE --> DB[(PostgreSQL)]
+    DB --> DATA[(Data PVC)]
+    JOB[Backup CronJob] -->|pg_dump| DB
+    JOB --> STORE[(Backup PVC)]
+    BE -->|OTLP spans| OTEL[OpenTelemetry Collector]
+    OTEL -->|Span metrics| PROM[Prometheus]
+    KSM[kube-state-metrics] -->|Available replicas| PROM
+    PROM --> RULE[Availability alert]
+    GRAF[Grafana] -->|PromQL| PROM
+```
+
+The core application runs on a single-node kind cluster. Nginx proxies `/api/` to the internal Go service. PostgreSQL uses its own volume, and the backup job writes to a second local volume. Both volumes depend on the local environment.
+
+[Architecture notes](docs/architecture.md) · [Application manifests](k8s/local/) · [Backup configuration](k8s/backup/local/postgres-backup.yaml)
+
+## Verified project outcomes
+
+| Experiment | Observed result | Evidence |
+| --- | --- | --- |
+| Delete a backend pod | Kubernetes created a replacement pod. | [Pod recovery](docs/portfolio/05-kubernetes-self-healing.png) |
+| Change replicas outside Git | Argo CD restored the declared count. A Git revert also restored an earlier configuration. | [Rollback](docs/portfolio/07-argocd-gitops-rollback.png) |
+| Scale the backend to zero in Git | The availability alert fired and returned to inactive after recovery. | [Firing](docs/portfolio/08-prometheus-alert-firing.png) · [Recovered](docs/portfolio/09-prometheus-alert-recovered.png) |
+| Restore a PostgreSQL archive | Counts matched across five tables. Task checksums matched. | [Data comparison](docs/portfolio/05-postgresql-data-integrity.png) |
+| Rebuild the backend after a dependency alert | Trivy reported two HIGH findings in the earlier build and zero in the published backend image. | [Security report](docs/devsecops-implementation.md) |
+
+The [local validation report](docs/final-validation.md) records the 16 December 2026 lab checks. The [published image results](#published-container-images) reflect scans on 17 December 2026.
 
 ## Live demo
 
-<p align="center">
-  <a href="https://devboard-two-delta.vercel.app">
-    <img src="https://img.shields.io/badge/Launch%20live%20demo-DevBoard-5845CC?style=for-the-badge&amp;logo=vercel&amp;logoColor=white" height="42" alt="Launch the DevBoard live demo">
-  </a>
-</p>
-
-<p align="center">
-  <a href="https://devboard-two-delta.vercel.app"><strong>Open DevBoard</strong></a> ·
-  <a href="docs/screenshots/11-public-demo">Demo screenshots</a> ·
-  <a href="#verified-project-outcomes">Engineering results</a> ·
-  <a href="#run-and-verify">Run locally</a>
-</p>
+**[Open DevBoard](https://devboard-two-delta.vercel.app)** · [API health](https://devboard-backend-zqt2.onrender.com/health) · [Demo screenshots](docs/screenshots/11-public-demo)
 
 **Try both sides of a task assignment.** Sign in as `mahesh`, create a sample task and assign it to `ajay`. Open the demo in a private window as `ajay` to check notifications and move the task across the Kanban board.
 
@@ -23,66 +91,19 @@
 | Employee | `akshay` or `ajay` | `qwertyuiopqwe` |
 
 > [!NOTE]
-> Everyone shares this workspace. Use sample data only and expect other visitors to see or change it. The backend may take a moment to wake up after inactivity. The AI assistant is disabled in the public demo.
+> Everyone shares this workspace. Use sample data only and expect other visitors to see or change it. The first request after inactivity may take a moment. The AI assistant is disabled in the public demo.
+
+<details>
+<summary>Preview the manager dashboard and employee views</summary>
 
 [![Open the live DevBoard demo from the manager dashboard preview](docs/screenshots/11-public-demo/01-public-demo-manager-dashboard.png)](https://devboard-two-delta.vercel.app)
 
 <p align="center">
   <a href="docs/screenshots/11-public-demo/02-public-demo-employee-notifications.png">Employee notifications</a> ·
-  <a href="docs/screenshots/11-public-demo/03-public-demo-role-based-access.png">Employee board</a> ·
-  <a href="https://devboard-backend-zqt2.onrender.com/health">API health</a>
+  <a href="docs/screenshots/11-public-demo/03-public-demo-role-based-access.png">Employee board</a>
 </p>
 
-## Engineering overview
-
-DevBoard is a Kanban application for managing projects, tasks and team workloads. I used it to test three practical questions. Would Kubernetes replace a failed pod? Would monitoring catch a backend outage? Could I restore PostgreSQL and verify the recovered data?
-
-| Environment | What runs there |
-| --- | --- |
-| **Public demo** | Vercel serves the React frontend and proxies API requests to the Go service on Render. Neon hosts PostgreSQL. |
-| **Local engineering lab** | Jenkins runs on Ubuntu under WSL. A single-node kind cluster runs the core application, Argo CD, monitoring and backup workloads. |
-| **Separate experiments** | I tested the AI service locally and planned S3 backup storage with Terraform. An AWS Organizations policy blocked bucket creation. |
-
-![Docker](https://img.shields.io/badge/Containers-Docker-2496ED?logo=docker&logoColor=white)
-![Jenkins](https://img.shields.io/badge/CI-Jenkins-D24939?logo=jenkins&logoColor=white)
-![Trivy](https://img.shields.io/badge/Security-Trivy-1904DA?logo=trivy&logoColor=white)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-kind-326CE5?logo=kubernetes&logoColor=white)
-![Argo CD](https://img.shields.io/badge/GitOps-Argo%20CD-EF7B4D?logo=argo&logoColor=white)
-![OpenTelemetry](https://img.shields.io/badge/Telemetry-OpenTelemetry-425CC7?logo=opentelemetry&logoColor=white)
-![Prometheus](https://img.shields.io/badge/Monitoring-Prometheus-E6522C?logo=prometheus&logoColor=white)
-![Grafana](https://img.shields.io/badge/Dashboards-Grafana-F46800?logo=grafana&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
-![Terraform](https://img.shields.io/badge/IaC-Terraform-844FBA?logo=terraform&logoColor=white)
-![AWS](https://img.shields.io/badge/AWS-S3%20Design-FF9900?logo=amazonwebservices&logoColor=white)
-
-## Contents
-
-[Live demo](#live-demo) · [Results](#verified-project-outcomes) · [Architecture](#architecture) · [Docker Hub](#published-container-images) · [Stack](#technology-stack) · [Container optimization](#container-optimization) · [CI/CD](#cicd-workflow) · [Security](#devsecops-and-security-gates) · [Kubernetes](#kubernetes-and-gitops) · [Monitoring](#monitoring-and-alerting) · [Recovery](#database-backup-and-recovery) · [Terraform](#infrastructure-as-code) · [Troubleshooting](#troubleshooting-and-engineering-decisions) · [Tests](#automated-and-manual-testing) · [Screenshots](#project-screenshots) · [Setup](#run-and-verify) · [Guides](#implementation-documentation)
-
-## Verified project outcomes
-
-The local platform checks were recorded on **16 December 2026**. The published image scans were recorded on **17 December 2026**. These results describe specific builds and test runs.
-
-| Verification | Observed result |
-|---|---|
-| Initial combined container image size | **1,088 MB → 170.3 MB (84.3% reduction)** |
-| Jenkins CI | **66/66 automated tests passed** — frontend 45, backend 11, AI 10 |
-| Frontend regression after responsive fix | **45/45 passed**; ESLint passed |
-| Published frontend and backend images | **0 HIGH / 0 CRITICAL** in the 17 December Trivy scans |
-| AI container security reassessment | 55 → 53 HIGH findings; 0 CRITICAL; production release restricted |
-| Kubernetes workload recovery and manual replica scaling | Verified |
-| GitOps drift correction and rollback | Verified |
-| Argo CD applications | **4/4 Synced and Healthy** at final platform check |
-| Persistent volume claims | **4/4 Bound** at final platform check |
-| Backend availability alert | Inactive → Firing → Inactive |
-| PostgreSQL restore | Counts matched for **23 records across 5 tables**; task checksum matched |
-| Backup automation | Manually triggered CronJob-derived Job completed |
-| Application smoke / responsive checks | **5/5 + 5/5 passed**, manual browser validation |
-| AWS infrastructure | 4 resources planned; S3 creation denied by an organization SCP |
-| Local frontend image at validation | `devboard-local/frontend:responsive-v1` |
-| Local GitOps deployment commit | `f0af717` (local GitOps repository) |
-
-## Architecture
+</details>
 
 ### Public deployment
 
@@ -93,94 +114,7 @@ flowchart LR
     R --> N[(Neon PostgreSQL)]
 ```
 
-Vercel serves the frontend from the `frontend/` directory. The [Vercel configuration](frontend/vercel.json) forwards `/api/health` to the backend's `/health` endpoint. The public demo uses its own database. The GitOps, alerting and recovery experiments below ran locally.
-
-### Software delivery and GitOps
-
-```mermaid
-flowchart LR
-    DEV[Developer] --> GH[GitHub source repository]
-    GH -->|Manual CI checkout| CI[Jenkins CI]
-    CI --> TEST[Lint and automated tests]
-    TEST --> BUILD[Multi-stage Docker builds]
-    BUILD --> SCAN[Trivy vulnerability scans]
-    SCAN --> GATE{Security gate}
-    GATE -->|Blocking findings| STOP[Stop pipeline]
-    GATE -->|Unfixed HIGH findings| REVIEW[Manual risk review]
-    REVIEW -->|Denied or timed out| STOP
-    REVIEW -->|Approved for local testing| IMG[Local candidate images]
-    GATE -->|No review or block required| IMG
-    IMG -->|Manual load of core images| K8S[kind Kubernetes]
-    DEV -->|Commit desired image and configuration| GIT[Local GitOps repository]
-    GIT --> ARGO[Argo CD]
-    ARGO -->|Sync and self-heal| K8S
-```
-
-Jenkins runs on the local Ubuntu/WSL host. It validates the application and builds commit-tagged candidate images. Image loading and desired-state updates are manual steps in this implementation; Argo CD reconciles the cluster from the separate local GitOps repository. No automated Docker Hub publication or Jenkins-to-cluster release is claimed.
-
-### Application runtime, observability and recovery
-
-```mermaid
-flowchart TD
-    USER[Browser] -->|Local kubectl port-forward| SVC[Frontend Service]
-    subgraph K8S[Local kind Kubernetes cluster]
-        SVC --> FE[React frontend / Nginx]
-        FE -->|/api proxy| BE[Go backend Service and Deployment]
-        BE --> DB[PostgreSQL StatefulSet]
-        DB --> DATA[(Data PVC)]
-        BE -->|OTLP| OTEL[OpenTelemetry Collector]
-        OTEL -->|Span-derived metrics| PROM[Prometheus]
-        KSM[kube-state-metrics] --> PROM
-        PROM --> ALERT[Availability alert rule]
-        GRAF[Grafana] -->|Query metrics| PROM
-        CRON[Backup CronJob] -->|pg_dump| DB
-        CRON --> BACKUP[(Backup PVC)]
-        REC[(Separate recovery database)]
-    end
-    DB -->|Manual pg_dump| FILE[Local backup archive]
-    FILE -->|pg_restore| REC
-    subgraph OPTIONAL[Separate scope]
-        AI[Python AI service and Ollama - local testing only]
-        TF[Terraform backup design] -.-> S3[AWS S3 - provisioning blocked by SCP]
-    end
-```
-
-The frontend serves the React application through Nginx and forwards `/api/` requests to the backend. PostgreSQL is internal to the cluster. The AI endpoint is not enabled in the validated Kubernetes deployment. The backup PVC is local storage, not an off-site disaster recovery solution.
-
-See [implementation architecture](docs/architecture.md) for additional details. The upstream AWS EKS architecture is preserved separately as reference material; it is not the deployed architecture shown above.
-
-## Published container images
-
-| Service | Docker Hub | Release |
-| --- | --- | --- |
-| Frontend | [devboard-frontend](https://hub.docker.com/r/gongaakshay71/devboard-frontend) | `responsive-v1` |
-| Backend | [devboard-backend](https://hub.docker.com/r/gongaakshay71/devboard-backend) | `security-v2` |
-
-I published both images manually. The Render backend uses `security-v2`. The frontend image packages React with Nginx for container deployments. Vercel builds the public frontend from source.
-
-```bash
-docker pull gongaakshay71/devboard-frontend:responsive-v1
-docker pull gongaakshay71/devboard-backend:security-v2
-```
-
-On 17 December 2026, Trivy reported two HIGH findings in `golang.org/x/net` in the earlier backend image. I upgraded the dependency from `v0.62.0` to `v0.64.0`, reran the backend tests and rebuilt the image. The scans of both published runtime images reported **0 HIGH and 0 CRITICAL findings** that day.
-
-## Technology stack
-
-| Area | Tools / technologies |
-|---|---|
-| Frontend | React 18, Vite, Tailwind CSS, React Query, Nginx |
-| Backend | Go, Gin, PostgreSQL driver |
-| Database | PostgreSQL 16, `pg_dump`, `pg_restore` |
-| AI (local only) | Python, Flask, Gunicorn, Ollama, `llama3.2:1b` |
-| Containers | Docker, Docker Compose, multi-stage builds |
-| Continuous integration | Jenkins, ESLint, Vitest, Go tests, pytest |
-| Security | Trivy image scanning, custom Python security gate, non-root runtimes where configured |
-| Orchestration | Kubernetes, kind, Deployments, StatefulSet, Services, PVCs, CronJob |
-| GitOps | Argo CD, local Git repository, Git revert |
-| Observability | OpenTelemetry Collector, Prometheus, Grafana, Helm, kube-state-metrics |
-| Infrastructure as code | Terraform, AWS S3 backup design |
-| Development environment | Ubuntu on WSL, Git, GitHub |
+Vercel serves the frontend from the `frontend/` directory. The [Vercel configuration](frontend/vercel.json) forwards `/api/health` to the backend's `/health` endpoint. The public demo uses its own database. The GitOps, alerting and recovery experiments ran locally.
 
 ## Container optimization
 
@@ -200,7 +134,7 @@ These are initial optimization measurements, before later security hardening and
 
 ## CI/CD workflow
 
-The Jenkins pipeline separates software validation from deployment reconciliation:
+Jenkins owns steps 1–5. The operator and Argo CD handle the rollout.
 
 1. Check out the source and derive a short Git commit tag.
 2. Validate the frontend with ESLint and Vitest, the backend with Go checks/tests, and the AI service with Python tests.
@@ -210,7 +144,7 @@ The Jenkins pipeline separates software validation from deployment reconciliatio
 6. Manually load approved core application images into kind and commit the desired configuration in the local GitOps repository.
 7. Argo CD synchronizes the desired state and Kubernetes performs the rollout.
 
-The inherited GitHub Actions and EKS workflows are retained as reference configurations, not represented as the verified Jenkins delivery path.
+[Jenkinsfile](Jenkinsfile) · [Security gate](scripts/security-gate.py) · [Pipeline screenshots](docs/screenshots/03-jenkins)
 
 [![Successful Jenkins pipeline](docs/portfolio/02-successful-ci-pipeline.png)](docs/portfolio/02-successful-ci-pipeline.png)
 
@@ -240,6 +174,22 @@ A fresh AI image rebuild applied available OS patches. The comparable final resc
 
 The remaining HIGH findings were not suppressed or treated as resolved. **The AI service is not approved for production release and was not deployed to Kubernetes.** Full inference and telemetry were not validated on the final patched image. Trivy results reflect the scanner's coverage and database at the time of the scan; they are not a guarantee of absence of vulnerabilities.
 
+## Published container images
+
+| Service | Docker Hub | Release |
+| --- | --- | --- |
+| Frontend | [devboard-frontend](https://hub.docker.com/r/gongaakshay71/devboard-frontend) | `responsive-v1` |
+| Backend | [devboard-backend](https://hub.docker.com/r/gongaakshay71/devboard-backend) | `security-v2` |
+
+I published both images manually. The Render backend uses `security-v2`. The frontend image packages React with Nginx for container deployments. Vercel builds the public frontend from source.
+
+```bash
+docker pull gongaakshay71/devboard-frontend:responsive-v1
+docker pull gongaakshay71/devboard-backend:security-v2
+```
+
+On 17 December 2026, Trivy reported two HIGH findings in `golang.org/x/net` in the earlier backend image. I upgraded the dependency from `v0.62.0` to `v0.64.0`, reran the backend tests and rebuilt the image. The scans of both published runtime images reported **0 HIGH and 0 CRITICAL findings** that day.
+
 ## Kubernetes and GitOps
 
 | Resource | Demonstrated implementation |
@@ -264,9 +214,11 @@ Workload deletion verified Kubernetes pod replacement. Manual scaling verified c
 
 The single-node cluster and single-replica database do not provide production high availability. Manual replica scaling is not an HPA or a load test.
 
+The validated frontend rollout used `devboard-local/frontend:responsive-v1` at commit `f0af717` in the local GitOps repository.
+
 ## Monitoring and alerting
 
-The Go backend exports telemetry to the OpenTelemetry Collector. Prometheus collects metrics derived from spans by the collector. Grafana visualizes application performance and cluster metrics.
+The OpenTelemetry Collector turns backend spans into request metrics. Grafana queries Prometheus for request rate, error rate and latency alongside Kubernetes health signals.
 
 | Signal | Dashboard coverage |
 |---|---|
@@ -389,34 +341,6 @@ Frontend coverage includes authentication, role-dependent project controls, Kanb
 
 *Recorded Kubernetes, GitOps, storage and backup configuration status. Select the image above to view it at full size.*
 
-## Repository structure
-
-```text
-.
-├── frontend/                    # React frontend and Nginx runtime
-├── backend/                     # Go API and telemetry
-├── ai-service/                  # Python AI microservice (local testing)
-├── init/postgres/               # Database initialization material
-├── docker-compose.yml           # Local application stack
-├── Makefile                     # Local and inherited deployment helpers
-├── Jenkinsfile                  # Jenkins CI workflow
-├── scripts/                     # Security gate and operational scripts
-├── k8s/
-│   ├── local/                   # Local GitOps application manifests
-│   └── backup/local/             # Backup CronJob and storage configuration
-├── gitops/
-│   ├── argocd/                  # Argo CD application definitions
-│   └── observability/local/      # Alert rules and dashboard exports
-├── terraform/
-│   └── backup-lab/               # Secure S3 backup infrastructure design
-├── helm/                        # Inherited Helm deployment option
-├── docs/                        # Implementation documentation
-│   ├── portfolio/               # Selected implementation evidence
-│   └── screenshots/             # Phase-by-phase gallery and public demo
-├── README.upstream.md            # Preserved prior README and upstream guidance
-└── Deploy.md                     # Inherited EKS deployment reference
-```
-
 ## Run and verify
 
 ### Local Docker environment
@@ -451,7 +375,7 @@ See [containerization notes](docs/docker-implementation.md) for the demonstrated
 
 ### Kubernetes operational checks
 
-The following commands target the demonstrated environment, not a complete fresh-cluster bootstrap script. A fresh cluster requires image builds and loading, generated Secrets, persistent storage, user provisioning, a reachable local GitOps repository and installation of Argo CD and the observability components. Follow the linked implementation guides before applying manifests. Do not apply the inherited EKS manifests to the local cluster indiscriminately.
+These commands assume an existing kind environment. A fresh cluster requires image builds and loading, generated Secrets, persistent storage, user provisioning, a reachable local GitOps repository and installation of Argo CD and the observability components. Follow the linked implementation guides before applying manifests. Do not apply the inherited EKS manifests to the local cluster indiscriminately.
 
 ```bash
 kubectl --context kind-devboard get nodes
@@ -504,14 +428,63 @@ Use credentials generated for your own environment. Do not expose administrative
 | Final results | [Final engineering validation](docs/final-validation.md) |
 | Inherited deployment reference | [Previous README](README.upstream.md) · [EKS guide](Deploy.md) |
 
-## Security, cost and scope
+<details>
+<summary>Technology stack</summary>
 
-- The public demo is for evaluation. The single-node local lab does not provide high availability. Local HTTP session configuration must not be reused for public production access.
-- Use ignored local environment files and generated Kubernetes Secrets. Keep private credentials, tokens, keys, backup archives and Terraform state out of Git. Never reuse the shared demo password elsewhere. Basic repository credential-pattern checks were performed; this is not a comprehensive secret or application security audit.
-- The AI image has 53 remaining HIGH findings and no CRITICAL findings in the final recorded scan. Local risk approval is not a production release decision.
-- Scheduled backup execution, automated archive restoration, long-term retention, off-site recovery and external alert delivery remain unverified or unimplemented as described above.
-- No EKS cluster was provisioned for this project. AWS S3 creation was blocked by an organization policy; the design remains available for an authorized future deployment. AWS resources incur applicable charges if provisioned.
-- Review inherited GitHub Actions, Helm and Terraform configurations separately before activating them. They are not evidence of services deployed in this lab.
+| Area | Tools / technologies |
+|---|---|
+| Frontend | React 18, Vite, Tailwind CSS, React Query, Nginx |
+| Backend | Go, Gin, PostgreSQL driver |
+| Database | PostgreSQL 16, `pg_dump`, `pg_restore` |
+| AI (local only) | Python, Flask, Gunicorn, Ollama, `llama3.2:1b` |
+| Containers | Docker, Docker Compose, multi-stage builds |
+| Continuous integration | Jenkins, ESLint, Vitest, Go tests, pytest |
+| Security | Trivy image scanning, custom Python security gate, non-root runtimes where configured |
+| Orchestration | Kubernetes, kind, Deployments, StatefulSet, Services, PVCs, CronJob |
+| GitOps | Argo CD, local Git repository, Git revert |
+| Observability | OpenTelemetry Collector, Prometheus, Grafana, Helm, kube-state-metrics |
+| Infrastructure as code | Terraform, AWS S3 backup design |
+| Development environment | Ubuntu on WSL, Git, GitHub |
+
+</details>
+
+<details>
+<summary>Repository structure</summary>
+
+```text
+.
+├── frontend/                    # React frontend and Nginx runtime
+├── backend/                     # Go API and telemetry
+├── ai-service/                  # Python AI microservice (local testing)
+├── init/postgres/               # Database initialization material
+├── docker-compose.yml           # Local application stack
+├── Makefile                     # Local and inherited deployment helpers
+├── Jenkinsfile                  # Jenkins CI workflow
+├── scripts/                     # Security gate and operational scripts
+├── k8s/
+│   ├── local/                   # Local GitOps application manifests
+│   └── backup/local/             # Backup CronJob and storage configuration
+├── gitops/
+│   ├── argocd/                  # Argo CD application definitions
+│   └── observability/local/      # Alert rules and dashboard exports
+├── terraform/
+│   └── backup-lab/               # Secure S3 backup infrastructure design
+├── helm/                        # Inherited Helm deployment option
+├── docs/                        # Implementation documentation
+│   ├── portfolio/               # Selected implementation evidence
+│   └── screenshots/             # Phase-by-phase gallery and public demo
+├── README.upstream.md            # Preserved prior README and upstream guidance
+└── Deploy.md                     # Inherited EKS deployment reference
+```
+
+</details>
+
+## Security and scope
+
+- **Local lab.** All four PVCs were bound at validation. Single-node Kubernetes and a single PostgreSQL replica leave a shared point of failure.
+- **Public demo.** Use the shared accounts only for sample data. Keep database credentials, private keys, infrastructure tokens, backup archives and Terraform state out of Git.
+- **AI service.** The patched image retained 53 HIGH findings. It remains restricted to local testing.
+- **Cloud infrastructure.** AWS blocked S3 creation. EKS, Helm and GitHub Actions configurations from the original project remain available for reference. Review permissions and costs before using them.
 
 ## Project information
 
@@ -519,4 +492,4 @@ Use credentials generated for your own environment. Do not expose administrative
 
 This work builds on the [DevBoard learning project by Shubham Londhe](https://github.com/LondheShubham153/devboard). The [original deployment guide](README.upstream.md) is preserved for reference.
 
-[Open the live demo](https://devboard-two-delta.vercel.app) · [Browse all screenshots](docs/screenshots) · [Back to top](#live-demo)
+[Open the live demo](https://devboard-two-delta.vercel.app) · [Browse all screenshots](docs/screenshots) · [Back to top](#devboard)
